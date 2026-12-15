@@ -1,0 +1,66 @@
+# robot-by-skydive
+
+通过浏览器操作 MuJoCo 中的 Unitree G1。机器人固定双腿，使用 Inspire 五指灵巧手，桌上摆有红球、半瓶水、长方体和开口盒。操作者可以拖动全景视角，从头部和双腕观察操作结果，并查看逐指接触力。
+
+这个项目提供面向人类和计算机操作智能体的本地控制界面。默认的 **Skydive 实验** 模式只开放手动控制，不包含 Skydive 模型或服务，也不会连接真实机器人。
+
+![G1 控制台与三个机载视角](docs/console.png)
+
+## 快速开始
+
+需要 Python 3.11 及以上版本和支持 OpenGL 的图形环境。在仓库根目录使用 [uv](https://docs.astral.sh/uv/getting-started/installation/) 启动。
+
+```sh
+uv run --locked robot-by-skydive
+```
+
+第一次启动会创建虚拟环境并安装依赖。浏览器自动打开 [本地控制台](http://127.0.0.1:8768/)。macOS 也可双击 [启动控制台.command](启动控制台.command)。终端按 `Ctrl+C` 关闭服务。
+
+已有 Python 虚拟环境时，也可使用 pip。
+
+```sh
+python -m pip install -e .
+python -m robot_by_skydive
+```
+
+端口被占用时可运行 `uv run --locked robot-by-skydive --port 8770 --no-browser`，手动打开终端打印的地址。每个标签页有独立的仿真实例，刷新会重新初始化。
+
+## 操作
+
+- 在整体视角拖动旋转、滚轮缩放。点击机载画面测距，双击回到中心。距离取射线命中的第一个可见表面，可能是手指。
+- 选择左右手，调整掌心位置、手腕和腰部角度。用四指弯曲、指尖内扣、拇指对掌、拇指弯曲控制手型，也可展开 12 个关节单独调节。
+- 对准物体后点击「闭合至接触」。出现对向接触后再开启「保持夹持」，小幅试提并检查滑动。接触力来自仿真，不能直接用于实机。
+- 切换到「仿真调试」并重置场景，即可运行「抓红球入盒」。该动作使用固定起始位置和预先求解的关节轨迹，抓放依靠接触和摩擦。调试模式还显示掌心到最近物体参考点的距离。
+
+| 操作 | 左手 | 右手 |
+| --- | --- | --- |
+| 上升、前进、下降 | Q W E | U I O |
+| 左移、后退、右移 | A S D | J K L |
+| 手腕旋转 | Shift + 上述方向键 | Shift + 上述方向键 |
+| 闭合、保持、停止调节、张开 | Z X C V | N M , . |
+
+数字键 1 到 4 按面板顺序调节当前手的协同量，按住 Shift 可减小。Esc 急停会冻结仿真并取消运动目标。页面隐藏或心跳超时会锁定控制。
+
+## 目录
+
+| 路径 | 内容 |
+| --- | --- |
+| [robot_by_skydive/](robot_by_skydive/) | 本地服务、逆运动学、接触反馈与手指控制 |
+| [web/](web/) | 控制台 HTML、CSS 和 JavaScript，无需前端构建 |
+| [assets/](assets/README.md) | 三种 G1 末端模型、一套桌面、独立物体与上游来源 |
+| [tests/](tests/) | 资产加载、控制隔离、急停和抓放回归测试 |
+| [licenses/](licenses/) | 随模型保留的第三方许可与声明 |
+
+控制台使用 [Inspire 桌面场景](assets/scenes/inspire_tabletop.xml)。Dex1-1 和 Dex3-1 以独立机器人资产提供，当前控制面板的关节映射仅适配 Inspire。
+
+## 测试
+
+```sh
+uv run --locked python -m unittest discover -s tests -v
+```
+
+这些测试无需启动浏览器。提交和拉取请求会触发 [GitHub Actions](.github/workflows/test.yml)。
+
+## 许可
+
+第三方资产按[各自来源和许可](assets/README.md)使用。项目自有代码与资产暂未指定开源许可证。

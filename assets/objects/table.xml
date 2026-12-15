@@ -1,0 +1,16 @@
+<mujoco model="table">
+  <asset>
+    <texture name="oak_grain" file="../textures/oak.png" type="2d" />
+    <material name="oak" rgba=".87 .739 .594 1" specular=".115" shininess=".3" texture="oak_grain" texrepeat="1 1" />
+    <material name="legs" rgba=".17 .22 .26 1" />
+  </asset>
+  <worldbody>
+    <body name="table" pos=".44 0 .75">
+      <geom name="tabletop" type="box" pos="0 0 -.0175" size=".26 .45 .0175" material="oak" />
+      <geom type="box" pos="-.215 .405 -.3925" size=".022 .022 .3575" material="legs" />
+      <geom type="box" pos="-.215 -.405 -.3925" size=".022 .022 .3575" material="legs" />
+      <geom type="box" pos=".215 .405 -.3925" size=".022 .022 .3575" material="legs" />
+      <geom type="box" pos=".215 -.405 -.3925" size=".022 .022 .3575" material="legs" />
+    </body>
+  </worldbody>
+</mujoco>

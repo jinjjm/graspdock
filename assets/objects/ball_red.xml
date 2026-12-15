@@ -1,0 +1,11 @@
+<mujoco model="ball_red">
+  <asset>
+    <material name="ball_red_mat" rgba=".92 .085 .065 1" specular=".23" shininess=".34" />
+  </asset>
+  <worldbody>
+    <body name="ball_red" pos=".33 .21 .79">
+      <freejoint name="ball_red_free" />
+      <geom name="ball_red" type="sphere" size=".04" mass=".045" material="ball_red_mat" friction="1.1 .003 .0015" condim="6" solref=".006 1" solimp=".95 .99 .001" />
+    </body>
+  </worldbody>
+</mujoco>

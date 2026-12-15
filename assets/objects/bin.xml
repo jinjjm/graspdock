@@ -1,0 +1,14 @@
+<mujoco model="bin">
+  <asset>
+    <material name="bin_green" rgba=".48 .62 .55 1" specular=".08" shininess=".20" />
+  </asset>
+  <worldbody>
+    <body name="bin" pos=".54 0 .75">
+      <geom name="bin_floor" type="box" pos="0 0 .005" size=".1 .1 .005" material="bin_green" />
+      <geom name="bin_front" type="box" pos="-.095 0 .045" size=".005 .1 .035" material="bin_green" />
+      <geom name="bin_back" type="box" pos=".095 0 .045" size=".005 .1 .035" material="bin_green" />
+      <geom name="bin_left" type="box" pos="0 .095 .045" size=".09 .005 .035" material="bin_green" />
+      <geom name="bin_right" type="box" pos="0 -.095 .045" size=".09 .005 .035" material="bin_green" />
+    </body>
+  </worldbody>
+</mujoco>

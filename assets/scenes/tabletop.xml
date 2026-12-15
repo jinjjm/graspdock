@@ -1,0 +1,7 @@
+<mujoco model="Tabletop">
+  <include file="../objects/table.xml" />
+  <include file="../objects/bin.xml" />
+  <include file="../objects/ball_red.xml" />
+  <include file="../objects/bottle.xml" />
+  <include file="../objects/block.xml" />
+</mujoco>

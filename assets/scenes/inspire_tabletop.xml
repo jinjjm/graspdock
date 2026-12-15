@@ -1,0 +1,5 @@
+<mujoco model="Unitree G1 Inspire | Tabletop">
+  <include file="../robots/g1/inspire/scene.xml"/>
+  <include file="tabletop.xml"/>
+  <option impratio="30"/>
+</mujoco>

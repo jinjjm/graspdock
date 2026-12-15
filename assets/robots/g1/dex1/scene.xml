@@ -1,0 +1,16 @@
+<mujoco model="Unitree G1 | Dex1-1 | Fixed legs">
+  <include file="g1_fixed.xml"/>
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1=".30 .36 .44" rgb2=".44 .51 .58" width="512" height="3072"/>
+    <material name="studio_floor" rgba=".34 .401 .46 1" specular=".06"/>
+  </asset>
+  <worldbody>
+    <light pos="1.35 -.75 2.8" dir="-.57 .39 -1" directional="true" diffuse=".45 .438 .43" specular=".43 .42 .41"/>
+    <light pos="-.8 .7 2.4" dir=".72 -.54 -.55" directional="true" diffuse=".27 .3 .32" specular=".32 .335 .36" castshadow="false"/>
+    <geom name="floor" type="plane" size="0 0 .05" material="studio_floor"/>
+    <camera name="overview" pos="1.64 -1.85 1.39" xyaxes=".774 .634 0 -.165 .202 .965" fovy="34"/>
+    <camera name="both_grippers" pos=".855 -.26 1.225" xyaxes=".41 .912 0 -.44 .198 .876" fovy="33"/>
+    <camera name="right_flange" pos=".486 -.408 .986" xyaxes=".827 .562 0 -.143 .21 .967" fovy="30"/>
+    <camera name="left_flange" pos=".486 .408 .986" xyaxes="-.827 .562 0 -.143 -.21 .967" fovy="30"/>
+  </worldbody>
+</mujoco>

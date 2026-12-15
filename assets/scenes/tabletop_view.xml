@@ -1,0 +1,19 @@
+<mujoco model="Tabletop | Ball, half-full bottle, block and an open bin">
+  <include file="tabletop.xml"/>
+  <option timestep=".001" integrator="implicitfast" cone="elliptic"/>
+  <statistic center=".44 0 .46" extent=".99"/>
+  <visual>
+    <global azimuth="16" elevation="-31" offwidth="1280" offheight="960"/>
+    <quality offsamples="4" shadowsize="2048"/>
+    <headlight ambient=".4 .4 .4" diffuse=".35 .35 .35" specular=".2 .2 .2"/>
+  </visual>
+  <asset>
+    <material name="ground" rgba=".33 .39 .46 1" specular=".06"/>
+  </asset>
+  <worldbody>
+    <light pos="-.65 -.55 2.8" dir=".5 .34 -1" type="directional" diffuse=".48 .458 .43" specular=".37 .375 .37"/>
+    <light pos="1.2 .52 2" dir="-.62 -.49 -.42" type="directional" diffuse=".265 .294 .335" castshadow="false"/>
+    <geom name="floor" type="plane" size="0 0 .05" material="ground"/>
+    <camera name="tabletop_view" pos="-.28 0 1.55" xyaxes="0 -1 0 .735 0 .678" fovy="39"/>
+  </worldbody>
+</mujoco>

@@ -1,0 +1,31 @@
+[project]
+name = "robot-by-skydive"
+version = "0.1.0"
+description = "Local MuJoCo teleoperation console for Unitree G1 and Inspire dexterous hands"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "mujoco==3.10.0",
+    "numpy>=2.0,<3",
+    "pillow>=11,<13",
+    "scipy>=1.14,<2",
+    "websockets>=15,<17",
+]
+
+[project.scripts]
+robot-by-skydive = "robot_by_skydive.server:main"
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["robot_by_skydive"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"assets" = "robot_by_skydive/assets"
+"web" = "robot_by_skydive/web"
+"licenses" = "robot_by_skydive/licenses"
+
+[tool.ruff]
+line-length = 100

@@ -1,0 +1,20 @@
+<mujoco model="bottle">
+  <asset>
+    <mesh name="bottle_shell" file="../meshes/bottle.stl" />
+    <material name="clear_pet" rgba=".68 .88 .99 .33" specular=".7" shininess=".7" />
+    <material name="water" rgba=".12 .58 .94 .83" specular=".4" shininess=".6" />
+    <material name="cap_blue" rgba=".045 .22 .66 1" specular=".25" />
+  </asset>
+  <worldbody>
+    <!-- Nominal 250 ml bottle with 125 g of rigidly attached water. -->
+    <body name="bottle" pos=".33 0 .81">
+      <freejoint name="bottle_free" />
+      <geom name="bottle_body" type="mesh" mesh="bottle_shell" material="clear_pet" mass=".014" contype="0" conaffinity="0" />
+      <geom name="bottle_wall" type="cylinder" size=".03 .043" pos="0 0 -.017" mass="0" rgba="0 0 0 0" group="3" condim="4" friction="1.1 .003 .001" solref=".006 1" solimp=".95 .99 .001" />
+      <geom name="bottle_shoulder" type="cylinder" size=".023 .006" pos="0 0 .032" mass="0" rgba="0 0 0 0" group="3" condim="4" friction="1.1 .003 .001" solref=".006 1" solimp=".95 .99 .001" />
+      <geom name="bottle_water" type="cylinder" pos="0 0 -.033" size=".0285 .0245" material="water" mass=".125" contype="0" conaffinity="0" />
+      <geom name="bottle_cap" type="cylinder" pos="0 0 .053" size=".015 .007" material="cap_blue" mass=".002" />
+      <geom name="cap_seal" type="cylinder" pos="0 0 .0445" size=".0156 .001" material="cap_blue" mass="0" contype="0" conaffinity="0" />
+    </body>
+  </worldbody>
+</mujoco>
