@@ -48,6 +48,17 @@ class ControllerTests(unittest.TestCase):
             self.assertNotIn("nearest", hand["feedback"])
             self.assertNotIn("cm", hand["feedback"])
 
+    def test_wrist_clicks_accumulate_without_waiting_for_video(self):
+        r = self.robot
+        initial = r.state()["hands"]
+        for _ in range(2):
+            r.command({"op": "wrist", "side": "left", "axis": "roll", "delta": 5})
+        hands = r.state()["hands"]
+        self.assertEqual(hands[0]["wrist"][0], initial[0]["wrist"][0] + 10)
+        self.assertEqual(hands[1]["wrist"], initial[1]["wrist"])
+        r.command({"op": "wrist", "side": "left", "axis": "roll", "value": 0})
+        self.assertEqual(r.state()["hands"][0]["wrist"], initial[0]["wrist"])
+
     def test_independent_hands_and_stop(self):
         r = self.robot
         r.command({"op": "synergy", "side": "left", "axis": "oppose", "value": 75})

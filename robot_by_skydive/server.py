@@ -10,7 +10,9 @@ import webbrowser
 import mujoco as mj
 import numpy as np
 from websockets.asyncio.server import serve
+from websockets.datastructures import Headers
 from websockets.exceptions import ConnectionClosed
+from websockets.http11 import Response
 
 from . import ROOT
 from .controller import Robot
@@ -18,6 +20,9 @@ from .controller import Robot
 WEB = ROOT / "web"
 FILES = {
     "/": ("index.html", "text/html"),
+    "/console": ("console.html", "text/html"),
+    "/g1.webp": ("g1.webp", "image/webp"),
+    "/projects.css": ("projects.css", "text/css"),
     "/app.js": ("app.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
 }
@@ -29,11 +34,16 @@ def http(ws, req):
     if req.path not in FILES:
         return ws.respond(404, "Not found")
     filename, mime = FILES[req.path]
-    response = ws.respond(200, (WEB / filename).read_text(encoding="utf-8"))
-    del response.headers["Content-Type"]
-    response.headers["Content-Type"] = mime + "; charset=utf-8"
-    response.headers["Cache-Control"] = "no-store"
-    return response
+    data = (WEB / filename).read_bytes()
+    headers = Headers(
+        {
+            "Content-Type": mime if mime.startswith("image/") else mime + "; charset=utf-8",
+            "Content-Length": str(len(data)),
+            "Cache-Control": "no-store",
+            "Connection": "close",
+        }
+    )
+    return Response(200, "OK", headers, data)
 
 
 async def session(ws):

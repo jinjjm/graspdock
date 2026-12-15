@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>robot-by-skydive · G1 Inspire 遥操作台</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <a class="back" href="/" aria-label="返回项目首页">‹ 首页</a>
+      <div class="logo">
+        <svg viewBox="0 0 34 34" stroke-width="2.6">
+          <path d="M17 3 30 10.5 17 18 4 10.5Z M4 17l13 7.5L30 17M4 23.5 17 31l13-7.5" />
+        </svg>
+        <h1>G1 遥操作台</h1>
+      </div>
+      <div class="sep"></div>
+      <span class="tag">MuJoCo &nbsp; / &nbsp; Inspire 五指灵巧手</span>
+      <div class="grow"></div>
+      <span id="conn" class="stat off">正在连接</span><small id="ping"></small>
+      <div class="sep"></div>
+      <select id="experiment" disabled aria-label="操作模式">
+        <option value="manual">Skydive 实验</option>
+        <option value="debug">仿真调试</option>
+      </select>
+      <button id="pick" hidden disabled title="初始姿态下用左手抓取红球并放入盒子">
+        抓红球入盒
+      </button>
+      <button id="reset"><span data-i="reset"></span>重置场景</button>
+      <button id="stop"><span data-i="stop"></span>仿真急停</button>
+    </header>
+    <main>
+      <div id="wall"></div>
+      <aside>
+        <div class="row paneltop">
+          <span data-i="control"></span>
+          <h2>控制面板</h2>
+          <div class="grow"></div>
+          <button role="switch" aria-checked="false" id="enable">
+            <span id="switchText">控制锁定</span><i class="switch"></i>
+          </button>
+        </div>
+        <fieldset id="controls" disabled>
+          <div class="tabs">
+            <button id="left" class="on"><span data-i="hand"></span>左手</button
+            ><button id="right"><span data-i="hand"></span>右手</button>
+          </div>
+          <section>
+            <div class="row">
+              <div class="toggle" role="group" aria-label="动作模式">
+                <button id="translate" aria-pressed="true">平移</button>
+                <button id="rotate" aria-pressed="false">旋转</button>
+              </div>
+              <div class="toggle" id="step" role="group" aria-label="控制步长"></div>
+            </div>
+            <div class="pos" title="掌心参考点在世界坐标系的位置，单位毫米">
+              <span><i>X</i><b class="num">—</b></span
+              ><span><i>Y</i><b class="num">—</b></span
+              ><span><i>Z</i><b class="num">—</b></span>
+            </div>
+            <div id="pad"></div>
+            <div class="row hint">
+              <span id="mode"></span>
+              <button id="guide">操作说明</button>
+            </div>
+          </section>
+          <section id="grasp">
+            <div class="row">
+              <h3>灵巧手协同</h3>
+              <div id="steps" aria-label="手指步长">
+                <button>1%</button><button class="on">5%</button><button>10%</button>
+              </div>
+            </div>
+            <div id="mixers"></div>
+            <div id="actions">
+              <button id="closeHand">闭合至接触</button>
+              <button id="holdHand">保持夹持</button>
+              <button id="freezeHand">停止调节</button>
+              <button id="openHand">完全张开</button>
+            </div>
+            <div id="tactile" class="row">
+              <h3>各指接触力 <small> N</small></h3>
+              <span id="contact" role="status"></span>
+            </div>
+            <div id="readings"></div>
+            <div class="row sub"><span id="touchState">等待接触</span><span id="slip"></span></div>
+          </section>
+          <section>
+            <div class="row">
+              <h3>腰部转动</h3>
+              <output id="waistOut"></output>
+            </div>
+            <input type="range" min="-60" max="60" id="waist" aria-label="腰部转动" />
+            <div class="row sub">
+              <span>右转 60°</span><button id="center" class="icon">回正</button
+              ><span>左转 60°</span>
+            </div>
+          </section>
+          <details id="angles">
+            <summary>手腕旋转 <small id="anglesValue"></small></summary>
+            <section>
+              <label class="range"
+                >滚转<input type="range" min="-112" max="112" id="roll" /><output></output
+              ></label>
+              <label class="range"
+                >俯仰<input type="range" min="-92" max="92" id="pitch" /><output></output
+              ></label>
+              <label class="range"
+                >偏航<input type="range" min="-92" max="92" id="yaw" /><output></output
+              ></label>
+            </section>
+          </details>
+          <details>
+            <summary>独立关节微调 <small>12 关节</small></summary>
+            <div id="joints"><small>显示目标角度，调整后退出自动夹持</small></div>
+          </details>
+        </fieldset>
+        <div id="note" role="status">正在载入本地仿真…</div>
+      </aside>
+    </main>
+    <dialog id="help">
+      <div class="row">
+        <h2>鼠标操作说明</h2>
+        <button id="dismiss">关闭</button>
+      </div>
+      <p>
+        先选左手或右手。点击「平移」或「旋转」并选择步长，每次点击方向按钮执行一步。平移沿机器人初始坐标轴，旋转改变手腕关节角。
+      </p>
+      <p>点击相机画面测距，双击恢复中心测距。射线可能命中手指。拖动全景旋转，滚轮缩放。</p>
+      <p>
+        用滑块或加减按钮调节手型，先让拇指朝向其他手指。点击「闭合至接触」，出现对向接触后点击「保持夹持」，小幅上升试提。
+      </p>
+      <p>
+        接触力是各指外部法向力之和。滑速是有效接触点的最大相对切向速度。手动调节手指会退出自动夹持。
+      </p>
+      <p>
+        「停止调节」保留当前手指目标。「完全张开」释放物体。「仿真急停」冻结整个场景并取消动作，点击「恢复仿真」继续。
+      </p>
+    </dialog>
+    <script src="./app.js"></script>
+  </body>
+</html>

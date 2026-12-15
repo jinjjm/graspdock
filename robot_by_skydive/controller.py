@@ -261,7 +261,10 @@ class Robot:
         elif op == "wrist":
             axis = ("roll", "pitch", "yaw").index(msg["axis"])
             joint = arm.start + 4 + axis
-            angle = np.deg2rad(number(msg["value"], 180))
+            if "delta" in msg:
+                angle = self.target[joint] + np.deg2rad(number(msg["delta"], 10))
+            else:
+                angle = np.deg2rad(number(msg["value"], 180))
             if not self.m.jnt_range[joint, 0] <= angle <= self.m.jnt_range[joint, 1]:
                 self.reason[i] = "手腕已达关节限位"
                 return

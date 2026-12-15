@@ -5,7 +5,6 @@ const paths = {
   stop: "M8 2h8l6 6v8l-6 6H8l-6-6V8Z M9 9h6v6H9Z",
   control: "M3 6h5m4 0h9M3 18h9m4 0h5 M8 4h4v4H8Z M12 16h4v4h-4Z",
   hand: "M6 13V6a1.6 1.6 0 0 1 3.2 0v5-7.5a1.6 1.6 0 0 1 3.2 0V11 5a1.6 1.6 0 0 1 3.2 0v6-3a1.6 1.6 0 0 1 3.2 0v7a7 7 0 0 1-12 5l-5-7c-1-2 1-3 2.5-1L6 14Z",
-  key: "M2 5h20v14H2Z M6 9h.1m4 0h.1m4 0h.1m4 0h.1 M7 14h10",
   cube: "M12 2 22 7.5v10L12 23 2 17.5v-10Z M2 7.5 12 13 22 7.5M12 13v10",
   cam: "M3 6h4l2-3h6l2 3h4v14H3Z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
   expand: "M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6",
@@ -91,7 +90,7 @@ canvases.slice(1).forEach((c, i) => {
   new ResizeObserver(() => mark(i)).observe(c);
 });
 let hand = 0,
-  shift = false,
+  rotating = false,
   state = null,
   drag = null,
   view = [119, -18, 2.32],
@@ -117,20 +116,64 @@ const turns = [
   ["右偏", 2, -1],
 ];
 const side = (i) => (i ? "right" : "left");
-function pad() {
-  $("mode").textContent = shift ? "手腕步进" : "末端移动";
-  $("pad").classList.toggle("turn", shift);
-  $("pad").innerHTML = (shift ? turns : moves)
-    .map((a, j) => "<button><kbd>" + keys[hand][j] + "</kbd>" + a[0] + "</button>")
-    .join("");
-  all("#pad button").forEach((b, j) => (b.onclick = () => jog(j)));
-  all("#actions kbd").forEach((k, i) => (k.textContent = gripKeys[hand][i]));
+const stepSizes = [
+  [1, 5, 10, 25],
+  [1, 5, 10],
+];
+const selectedSteps = [2, 1];
+function poseReadout() {
+  const current = state?.hands[hand];
+  const labels = rotating ? ["滚转", "俯仰", "偏航"] : ["X", "Y", "Z"];
+  const values = rotating ? current?.wrist : current?.xyz;
+  document.querySelector(".pos").title = rotating
+    ? "手腕目标关节角，单位度"
+    : "掌心参考点在世界坐标系的位置，单位毫米";
+  all(".pos i").forEach((el, i) => (el.textContent = labels[i]));
+  all(".num").forEach(
+    (el, i) => (el.textContent = values ? values[i].toFixed(1) + (rotating ? "°" : "") : "—"),
+  );
 }
+function pad() {
+  poseReadout();
+  const mode = Number(rotating);
+  const unit = rotating ? "°" : " mm";
+  $("translate").setAttribute("aria-pressed", String(!rotating));
+  $("rotate").setAttribute("aria-pressed", String(rotating));
+  $("step").innerHTML = stepSizes[mode]
+    .map(
+      (v, i) =>
+        '<button aria-pressed="' + (selectedSteps[mode] === i) + '">' + v + unit + "</button>",
+    )
+    .join("");
+  all("#step button").forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        selectedSteps[mode] = i;
+        pad();
+      }),
+  );
+  $("mode").textContent =
+    (rotating ? "手腕旋转" : "末端平移") + " · 每次 " + stepSizes[mode][selectedSteps[mode]] + unit;
+  $("pad").classList.toggle("turn", rotating);
+  $("pad").innerHTML = (rotating ? turns : moves)
+    .map(([label]) => "<button>" + label + "</button>")
+    .join("");
+  all("#pad button").forEach((b, j) => (b.onclick = () => jog(j, rotating)));
+}
+$("translate").onclick = () => {
+  rotating = false;
+  pad();
+};
+$("rotate").onclick = () => {
+  rotating = true;
+  pad();
+};
 function selectHand(i) {
   hand = i;
   for (let j = 0; j < 2; j++) {
     cards[2 + j].classList.toggle("focus", j === i);
     $(side(j)).classList.toggle("on", j === i);
+    $(side(j)).setAttribute("aria-pressed", String(j === i));
   }
   pad();
   if (state) display(state);
@@ -146,19 +189,20 @@ function send(msg) {
 function move(msg) {
   if (state?.enabled && !$("controls").disabled) send({ side: side(hand), ...msg });
 }
-function jog(j) {
-  const step = $("step").selectedIndex;
-  const [, axis, sign] = (shift ? turns : moves)[j];
+function jog(j, rotate) {
+  const mode = Number(rotate);
+  const step = stepSizes[mode][selectedSteps[mode]];
+  const [, axis, sign] = (rotate ? turns : moves)[j];
   const b = $("pad").children[j];
   b.classList.add("pressed");
   setTimeout(() => b.classList.remove("pressed"), 140);
-  if (shift)
+  if (rotate)
     move({
       op: "wrist",
       axis: axes[axis],
-      value: state.hands[hand].wrist[axis] + sign * [1, 5, 10][step],
+      delta: sign * step,
     });
-  else move({ op: "move", axis, mm: sign * [5, 10, 25][step] });
+  else move({ op: "move", axis, mm: sign * step });
 }
 const handAxes = ["curl", "flex", "oppose", "thumb"];
 let amount = 5;
@@ -233,17 +277,13 @@ $("pick").onclick = () => {
 $("stop").onclick = () => send({ op: "stop" });
 $("enable").onclick = () => send({ op: "enable", value: !state?.enabled });
 $("reset").onclick = () => {
+  rotating = false;
+  pad();
   view = [119, -18, 2.32];
   send({ op: "reset" });
 };
-$("keys").onclick = () => $("help").showModal();
+$("guide").onclick = () => $("help").showModal();
 $("dismiss").onclick = () => $("help").close();
-function shifting(v) {
-  if (shift !== v) {
-    shift = v;
-    pad();
-  }
-}
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     send({ op: "stop" });
@@ -258,7 +298,7 @@ window.addEventListener("keydown", (e) => {
     $("controls").disabled
   )
     return;
-  shifting(e.shiftKey);
+
   const c = e.code.startsWith("Key") ? e.code.slice(3) : { Comma: ",", Period: "." }[e.code];
   if (!e.repeat && /^Digit[1-4]$/.test(e.code)) {
     e.preventDefault();
@@ -271,13 +311,15 @@ window.addEventListener("keydown", (e) => {
     if (j < 0 && k < 0) continue;
     e.preventDefault();
     if (i !== hand) selectHand(i);
-    if (j >= 0) jog(j);
-    else grip(k);
+    if (j >= 0) {
+      rotating = e.shiftKey;
+      pad();
+      jog(j, rotating);
+    } else grip(k);
   }
 });
-window.addEventListener("keyup", (e) => shifting(e.shiftKey));
+
 window.addEventListener("blur", () => {
-  shifting(false);
   drag = null;
 });
 document.addEventListener("visibilitychange", () => {
@@ -351,7 +393,7 @@ function display(s) {
   $("pick").textContent = s.picking ? s.task : "抓红球入盒";
   $("enable").setAttribute("aria-checked", String(s.enabled));
   $("switchText").textContent = s.enabled ? "控制开启" : s.paused ? "恢复仿真" : "开启控制";
-  all(".num").forEach((el, i) => (el.textContent = h.xyz[i].toFixed(1)));
+  poseReadout();
   axes.forEach((a, i) => drawRange(a, h.wrist[i]));
   drawRange("waist", s.waist);
   $("experiment").disabled = s.picking;

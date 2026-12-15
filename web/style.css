@@ -209,7 +209,6 @@ header {
 #stop:hover {
   background: #60282b;
 }
-kbd,
 output,
 .num,
 #ping,
@@ -218,20 +217,6 @@ output,
   font-family: "SF Mono", Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
   font-weight: 500;
-}
-kbd {
-  font-size: 11px;
-  border: 1px solid #475363;
-  border-radius: 4px;
-  color: #bfccdb;
-  line-height: 17px;
-  padding: 0 5px;
-  background: #18212c;
-}
-#stop kbd {
-  background: #512c30;
-  color: #ffa7a5;
-  border-color: #884045;
 }
 main {
   display: grid;
@@ -541,16 +526,6 @@ select {
   font-size: 13px;
   height: clamp(36px, 5vh, 50px);
 }
-#pad kbd {
-  font-size: 13px;
-  font-weight: 600;
-  min-width: 23px;
-  line-height: 21px;
-}
-#pad.turn kbd {
-  color: var(--mint);
-  border-color: #387364;
-}
 .hint {
   font-size: 12px;
   color: var(--dim);
@@ -617,7 +592,7 @@ output {
 #note.alert {
   color: #ffc16f;
 }
-#keys {
+#guide {
   font-size: 12px;
   color: var(--dim);
   background: none;
@@ -719,8 +694,7 @@ dialog .row {
     gap: 8px;
     padding: 0 10px;
   }
-  #ping,
-  header kbd {
+  #ping {
     display: none;
   }
   fieldset {
@@ -988,5 +962,88 @@ summary small {
   }
   .mix {
     gap: 5px;
+  }
+}
+
+.back {
+  color: #b6c7d8;
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.back:hover,
+#guide:hover {
+  color: var(--mint);
+}
+.toggle {
+  display: flex;
+  gap: 3px;
+  background: #0d131b;
+  padding: 3px;
+  border-radius: 8px;
+}
+.toggle button {
+  border: 1px solid transparent;
+  background: none;
+  color: var(--dim);
+  font-size: 13px;
+  padding: 5px 8px;
+  white-space: nowrap;
+}
+#step button {
+  font-size: 12px;
+  padding: 5px 6px;
+}
+.toggle [aria-pressed="true"],
+.toggle [aria-pressed="true"]:hover:not(:disabled) {
+  background: #1b3939;
+  color: var(--mint);
+  border-color: #38736b;
+}
+#pad.turn button {
+  color: #bbdeff;
+  background: #1c2d40;
+  border-color: #334e6c;
+}
+#pad.turn button:hover {
+  background: #2d4865;
+}
+#guide {
+  padding: 3px 5px;
+  color: #a8cde8;
+}
+@media (max-width: 1280px) {
+  .tag {
+    display: none;
+  }
+  .toggle button,
+  #step button {
+    padding: 5px 4px;
+  }
+}
+@media (max-width: 660px) {
+  header {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 56px;
+    padding: 7px;
+    gap: 5px;
+  }
+  .back {
+    font-size: 12px;
+  }
+  .toggle button,
+  #step button {
+    padding: 5px 4px;
+  }
+}
+
+.pos span {
+  white-space: nowrap;
+}
+@media (max-width: 1300px) {
+  .pos span {
+    padding: 6px 4px;
+    font-size: 11px;
   }
 }
