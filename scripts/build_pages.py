@@ -1,5 +1,6 @@
 """Build the standalone browser version, including only assets for the two active scenes."""
 
+import gzip
 import hashlib
 import json
 import subprocess
@@ -46,7 +47,6 @@ def dependencies():
     for name in (
         "pyodide.mjs",
         "pyodide.asm.js",
-        "pyodide.asm.wasm",
         "python_stdlib.zip",
         "pyodide-lock.json",
     ):
@@ -61,8 +61,11 @@ def dependencies():
     if hashlib.sha256(cached.read_bytes()).hexdigest() != wheel["sha256"]:
         raise ValueError("NumPy wheel integrity check failed")
     copyfile(cached, OUT / cached.name)
-    for name in ("mujoco.js", "mujoco.wasm"):
-        copyfile(MODULES / "@mujoco/mujoco" / name, OUT / name)
+    mujoco = MODULES / "@mujoco/mujoco"
+    copyfile(mujoco / "mujoco.js", OUT / "mujoco.js")
+    for wasm in (mujoco / "mujoco.wasm", runtime / "pyodide.asm.wasm"):
+        (OUT / (wasm.name + ".bin")).write_bytes(gzip.compress(wasm.read_bytes(), mtime=0))
+        (OUT / wasm.name).unlink(missing_ok=True)
     for name in ("three.module.min.js", "three.core.min.js"):
         copyfile(MODULES / "three/build" / name, OUT / name)
     copyfile(MODULES / "fflate/esm/browser.js", OUT / "fflate.js")
@@ -103,6 +106,17 @@ def build():
             template.replace("<body>", f'<body data-simulation="{route}">')
         )
     (OUT / "index.html").write_text(home)
+    downloads = [
+        "mujoco.wasm.bin",
+        "pyodide.asm.wasm.bin",
+        "python_stdlib.zip",
+        "console/model.zip",
+        "gripper/model.zip",
+        "controller.zip",
+    ]
+    downloads.extend(p.name for p in OUT.glob("numpy-*.whl"))
+    sizes = {path: (OUT / path).stat().st_size for path in downloads}
+    (OUT / "downloads.js").write_text("export default " + json.dumps(sizes) + ";")
 
 
 if __name__ == "__main__":
