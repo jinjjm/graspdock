@@ -2,7 +2,7 @@
 
 [在线抓取实验台](https://jinjjm.github.io/graspdock/) · [五指灵巧手](https://jinjjm.github.io/graspdock/console/) · [双指夹爪](https://jinjjm.github.io/graspdock/gripper/)
 
-GraspDock 是一个基于 MuJoCo 的 Unitree G1 抓取实验台。你可以在浏览器里亲自操控机器人，也可以让 **Skydive 通过网页控制 G1 完成抓取**。
+GraspDock 是一个基于 MuJoCo 的 Unitree G1 抓取实验台。你可以直接在浏览器中操控机器人，也可以让 Skydive 通过同一套网页控件操作。
 
 机器人双腿固定，支持 Inspire 五指灵巧手和 Dex1-1 双指夹爪。两个场景共用一张桌子，桌上放有红球、半瓶水、长方体和开口盒。控制台同时显示全景、头部相机和左右腕部相机画面。
 
@@ -11,6 +11,8 @@ GraspDock 是一个基于 MuJoCo 的 Unitree G1 抓取实验台。你可以在�
 打开上方任一控制台，等待「在线仿真已就绪」。浏览器需要支持 WebGL 2 和 WebAssembly，无需安装 Python 或启动本地服务。首次打开会下载仿真环境和所选模型。每个标签页独立运行，刷新会重置场景。
 
 ## 使用 Skydive 抓取
+
+**建议先试 [Dex1-1 双指夹爪](https://jinjjm.github.io/graspdock/gripper/)。** 实测中，Skydive 已成功操控双指夹爪抓起物体。使用 [Inspire 五指灵巧手](https://jinjjm.github.io/graspdock/console/) 时，抓取更难成功，需要配合调整手腕姿态、拇指对掌和手指弯曲程度。
 
 在 Skydive 可操作的浏览器里打开控制台，保持默认的「手动遥操作」模式。Skydive 可以通过鼠标选择机械臂、移动末端、调整腕部姿态和控制夹爪或手指。点击机载画面可测距，接触力和滑速可用于判断物体是否夹稳。
 
