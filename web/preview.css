@@ -1,0 +1,46 @@
+a {
+  color: var(--mint);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+main.wrap {
+  padding-top: clamp(24px, 4vh, 48px);
+}
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 6px 0 14px;
+}
+h1,
+.action {
+  margin: 0;
+}
+.action:hover {
+  background: #87f5d9;
+  text-decoration: none;
+}
+details {
+  margin-bottom: 24px;
+  color: #aab7c8;
+  font-size: 14px;
+}
+summary {
+  cursor: pointer;
+}
+p {
+  max-width: 60em;
+  margin: 10px 0;
+}
+code {
+  color: #edf3f8;
+  user-select: all;
+}
+img {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}

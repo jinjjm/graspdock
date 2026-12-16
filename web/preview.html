@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>GraspDock · ${title}</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../projects.css" />
+    <link rel="stylesheet" href="../preview.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <a href="../">‹ 抓取实验台</a>
+        <span class="environment">GraspDock · MuJoCo 本地仿真</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="eyebrow">控制台预览</div>
+      <div class="heading">
+        <h1>${title}</h1>
+        <a class="action" href="http://127.0.0.1:8768/${route}">打开本地控制台 ↗</a>
+      </div>
+      <details>
+        <summary>需要本机运行 GraspDock。如何启动？</summary>
+        <p>
+          在电脑上安装 <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>，
+          下载并解压
+          <a href="https://github.com/jinjjm/graspdock/archive/refs/heads/main.zip"
+            >GraspDock 项目</a
+          >。 在项目目录打开终端，运行 <code>uv run --locked graspdock</code>。 macOS
+          也可以双击「启动控制台.command」。
+        </p>
+        <p>保持终端运行，点击「打开本地控制台」即可操作。下方是仿真截图，点击可查看原图。</p>
+      </details>
+      <a href="./preview.png"
+        ><img src="./preview.png" alt="${title}控制台截图" width="1440" height="900"
+      /></a>
+    </main>
+  </body>
+</html>
