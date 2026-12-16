@@ -129,8 +129,7 @@ p {
   margin: 7px 0 26px;
   max-width: 29em;
 }
-.action,
-.status {
+.action {
   font-size: 14px;
   font-weight: 600;
   margin-top: auto;
@@ -147,28 +146,6 @@ p {
 .action svg {
   width: 19px;
   stroke-width: 2;
-}
-.pending {
-  background: #111720;
-  color: #a9b6c8;
-}
-.pending .preview {
-  background:
-    radial-gradient(#32404f 1px, transparent 1px) center/18px 18px,
-    #161f2a;
-}
-.outline {
-  height: 62%;
-  position: absolute;
-  stroke-width: 1.5;
-  color: #637991;
-}
-.pending .number {
-  color: #9fafc2;
-}
-.status {
-  background: #202a37;
-  color: #9faec2;
 }
 @media (max-width: 680px) {
   .projects {

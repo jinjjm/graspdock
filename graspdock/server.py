@@ -16,9 +16,13 @@ from websockets.http11 import Response
 
 from . import ROOT
 from .controller import Robot
+from .gripper import GripperRobot
 
 WEB = ROOT / "web"
+STREAMS = {"/stream": Robot, "/stream/gripper": GripperRobot}
 FILES = {
+    "/gripper": ("console.html", "text/html"),
+    "/gripper.webp": ("gripper.webp", "image/webp"),
     "/": ("index.html", "text/html"),
     "/console": ("console.html", "text/html"),
     "/g1.webp": ("g1.webp", "image/webp"),
@@ -29,7 +33,7 @@ FILES = {
 
 
 def http(ws, req):
-    if req.path == "/stream":
+    if req.path in STREAMS:
         return None
     if req.path not in FILES:
         return ws.respond(404, "Not found")
@@ -48,7 +52,7 @@ def http(ws, req):
 
 async def session(ws):
     # One independent simulation per tab. No controller is connected to hardware.
-    r = Robot()
+    r = STREAMS[ws.request.path]()
     last = time.monotonic()
     sent = 0
     ping = last
@@ -112,7 +116,7 @@ async def run(port, open_browser):
         max_size=1024,
         compression=None,
     ) as server:
-        print(f"robot-by-skydive  {url}", flush=True)
+        print(f"GraspDock  {url}", flush=True)
         if open_browser:
             webbrowser.open(url)
         await server.serve_forever()

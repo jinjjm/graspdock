@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>robot-by-skydive · G1 Inspire 遥操作台</title>
+    <title>GraspDock · G1 Inspire 遥操作台</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
   </head>
@@ -22,7 +22,7 @@
       <span id="conn" class="stat off">正在连接</span><small id="ping"></small>
       <div class="sep"></div>
       <select id="experiment" disabled aria-label="操作模式">
-        <option value="manual">Skydive 实验</option>
+        <option value="manual">手动遥操作</option>
         <option value="debug">仿真调试</option>
       </select>
       <button id="pick" hidden disabled title="初始姿态下用左手抓取红球并放入盒子">
@@ -42,6 +42,18 @@
             <span id="switchText">控制锁定</span><i class="switch"></i>
           </button>
         </div>
+        <section id="demo" hidden>
+          <div class="row">
+            <h3>预设抓取入盒</h3>
+            <span id="progress" role="status"></span>
+          </div>
+          <div class="targets">
+            <button data-object="ball_red">红球</button>
+            <button data-object="bottle">水瓶</button>
+            <button data-object="block">长方体</button>
+            <button data-object="all">依次抓取</button>
+          </div>
+        </section>
         <fieldset id="controls" disabled>
           <div class="tabs">
             <button id="left" class="on"><span data-i="hand"></span>左手</button
@@ -74,6 +86,18 @@
               </div>
             </div>
             <div id="mixers"></div>
+            <div id="aperture" hidden>
+              <div class="mix">
+                <label for="gap">目标</label>
+                <button id="narrow" aria-label="减小开口">−</button>
+                <input id="gap" type="range" min="6" max="95" value="95" step="0.1" />
+                <button id="widen" aria-label="增大开口">+</button>
+                <output id="gapOut" for="gap"></output>
+              </div>
+              <div class="row sub">
+                <span>6 mm</span><span>实测开口 <b id="measured"></b></span><span>95 mm</span>
+              </div>
+            </div>
             <div id="actions">
               <button id="closeHand">闭合至接触</button>
               <button id="holdHand">保持夹持</button>
@@ -112,7 +136,7 @@
               ></label>
             </section>
           </details>
-          <details>
+          <details id="digits">
             <summary>独立关节微调 <small>12 关节</small></summary>
             <div id="joints"><small>显示目标角度，调整后退出自动夹持</small></div>
           </details>
@@ -129,14 +153,28 @@
         先选左手或右手。点击「平移」或「旋转」并选择步长，每次点击方向按钮执行一步。平移沿机器人初始坐标轴，旋转改变手腕关节角。
       </p>
       <p>点击相机画面测距，双击恢复中心测距。射线可能命中手指。拖动全景旋转，滚轮缩放。</p>
+      <div id="jawHelp" hidden>
+        <p>
+          平移控制两指之间的参考点。用滑块调节目标开口，或按选定步长加减。红球直径 80 mm，瓶身直径
+          60 mm，长方体沿 Y 轴宽 75 mm。
+        </p>
+        <p>
+          对准物体后点击「闭合至接触」。两侧接触同一物体时可开启「保持夹持」并小幅试提。滑速反映接触面的相对滑动。
+        </p>
+        <p>
+          切换到「仿真调试」可从初始姿态选择单件或依次抓取。左爪抓红球和水瓶，右爪抓长方体。手动改变姿态后请先重置场景。
+        </p>
+      </div>
+      <div id="fingerHelp">
+        <p>
+          用滑块或加减按钮调节手型，先让拇指朝向其他手指。点击「闭合至接触」，出现对向接触后点击「保持夹持」，小幅上升试提。
+        </p>
+        <p>
+          接触力是各指外部法向力之和。滑速是有效接触点的最大相对切向速度。手动调节手指会退出自动夹持。
+        </p>
+      </div>
       <p>
-        用滑块或加减按钮调节手型，先让拇指朝向其他手指。点击「闭合至接触」，出现对向接触后点击「保持夹持」，小幅上升试提。
-      </p>
-      <p>
-        接触力是各指外部法向力之和。滑速是有效接触点的最大相对切向速度。手动调节手指会退出自动夹持。
-      </p>
-      <p>
-        「停止调节」保留当前手指目标。「完全张开」释放物体。「仿真急停」冻结整个场景并取消动作，点击「恢复仿真」继续。
+        「停止调节」保留当前目标。「完全张开」释放物体。「仿真急停」冻结整个场景并取消动作，点击「恢复仿真」继续。
       </p>
     </dialog>
     <script src="./app.js"></script>

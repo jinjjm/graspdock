@@ -1,0 +1,6 @@
+<mujoco model="Unitree G1 Dex1-1 | Tabletop">
+  <include file="../robots/g1/dex1/scene.xml"/>
+  <include file="tabletop.xml"/>
+  <compiler meshdir="../robots/g1/dex1/meshes"/>
+  <option impratio="30"/>
+</mujoco>

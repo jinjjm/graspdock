@@ -1,5 +1,8 @@
 const $ = (id) => document.getElementById(id),
   all = (q) => [...document.querySelectorAll(q)];
+const gripper = location.pathname === "/gripper";
+const toolPoint = gripper ? "夹爪中心" : "掌心";
+const homeView = gripper ? [120, -28, 1.65] : [119, -18, 2.32];
 const paths = {
   reset: "M3 4v6h6 M3 10a9 9 0 1 1 2 8",
   stop: "M8 2h8l6 6v8l-6 6H8l-6-6V8Z M9 9h6v6H9Z",
@@ -13,6 +16,26 @@ const paths = {
   depth: "M3 6v12m18-12v12M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3",
   orbit: "M3 10a10 5 0 1 0 3-2M2 5l1 5 5-1M12 4v16",
 };
+if (gripper) {
+  document.body.classList.add("gripper");
+  document.title = "GraspDock · G1 Dex1-1 夹爪遥操作台";
+  document.querySelector("h1").textContent = "G1 夹爪遥操作台";
+  document.querySelector(".tag").textContent = "MuJoCo  /  Dex1-1 双指夹爪";
+  paths.hand = "M9 3h6v4H9zM4 7h16v4H4zM5 11v9h3v-5m11-4v9h-3v-5";
+  $("left").lastChild.textContent = "左爪";
+  $("right").lastChild.textContent = "右爪";
+  document.querySelector("#grasp h3").textContent = "夹爪开口";
+  $("steps").setAttribute("aria-label", "开口步长");
+  all("#steps button").forEach((b, i) => (b.textContent = [1, 5, 10][i] + " mm"));
+  $("aperture").hidden = false;
+  $("digits").remove();
+  $("fingerHelp").remove();
+  $("jawHelp").hidden = false;
+  document.querySelector("#tactile h3").innerHTML = "夹指接触力 <small>N</small>";
+} else {
+  $("aperture").remove();
+  $("demo").remove();
+}
 const icon = (n) =>
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + paths[n] + '"/></svg>';
 all("[data-i]").forEach((e) => (e.outerHTML = icon(e.dataset.i)));
@@ -93,7 +116,7 @@ let hand = 0,
   rotating = false,
   state = null,
   drag = null,
-  view = [119, -18, 2.32],
+  view = [...homeView],
   latest = 0,
   seq = 0;
 const keys = ["QWEASD", "UIOJKL"],
@@ -127,7 +150,7 @@ function poseReadout() {
   const values = rotating ? current?.wrist : current?.xyz;
   document.querySelector(".pos").title = rotating
     ? "手腕目标关节角，单位度"
-    : "掌心参考点在世界坐标系的位置，单位毫米";
+    : toolPoint + "参考点在世界坐标系的位置，单位毫米";
   all(".pos i").forEach((el, i) => (el.textContent = labels[i]));
   all(".num").forEach(
     (el, i) => (el.textContent = values ? values[i].toFixed(1) + (rotating ? "°" : "") : "—"),
@@ -204,7 +227,7 @@ function jog(j, rotate) {
     });
   else move({ op: "move", axis, mm: sign * step });
 }
-const handAxes = ["curl", "flex", "oppose", "thumb"];
+const handAxes = gripper ? [] : ["curl", "flex", "oppose", "thumb"];
 let amount = 5;
 all("#steps button").forEach(
   (b) =>
@@ -238,7 +261,16 @@ handAxes.forEach((id, i) => {
   $("mixers").append(row);
 });
 const digitNames = ["食指", "中指", "小指", "无名指", "拇指"],
-  order = [4, 0, 1, 3, 2];
+  order = gripper ? [] : [4, 0, 1, 3, 2];
+if (gripper) {
+  $("readings").innerHTML =
+    '<div id="f0">夹指 1<b>0.0</b></div><div id="f1">夹指 2<b>0.0</b></div>';
+  $("narrow").onclick = () => move({ op: "gap", delta: -amount });
+  $("widen").onclick = () => move({ op: "gap", delta: amount });
+  all("[data-object]").forEach((button) => {
+    button.onclick = () => send({ op: "pick", object: button.dataset.object });
+  });
+}
 order.forEach((i) => {
   $("readings").insertAdjacentHTML(
     "beforeend",
@@ -279,7 +311,7 @@ $("enable").onclick = () => send({ op: "enable", value: !state?.enabled });
 $("reset").onclick = () => {
   rotating = false;
   pad();
-  view = [119, -18, 2.32];
+  view = [...homeView];
   send({ op: "reset" });
 };
 $("guide").onclick = () => $("help").showModal();
@@ -300,7 +332,7 @@ window.addEventListener("keydown", (e) => {
     return;
 
   const c = e.code.startsWith("Key") ? e.code.slice(3) : { Comma: ",", Period: "." }[e.code];
-  if (!e.repeat && /^Digit[1-4]$/.test(e.code)) {
+  if (!gripper && !e.repeat && /^Digit[1-4]$/.test(e.code)) {
     e.preventDefault();
     adjust(handAxes[Number(e.code.at(-1)) - 1], e.shiftKey ? -1 : 1);
   }
@@ -358,7 +390,7 @@ orbit.addEventListener(
   { passive: false },
 );
 $("home").onclick = orbit.ondblclick = () => {
-  view = [119, -18, 2.32];
+  view = [...homeView];
   updateView();
 };
 function drawRange(id, v) {
@@ -367,7 +399,7 @@ function drawRange(id, v) {
   else v = +input.value;
   input.style.setProperty("--pct", (100 * (v - input.min)) / (input.max - input.min) + "%");
   const out = $(id + "Out") || input.nextElementSibling;
-  out.textContent = v + (handAxes.includes(id) ? "%" : "°");
+  out.textContent = id === "gap" ? v.toFixed(1) + " mm" : v + (handAxes.includes(id) ? "%" : "°");
 }
 all("input").forEach((input) => {
   const id = input.id;
@@ -387,6 +419,10 @@ all("input").forEach((input) => {
     }, 170);
 });
 function display(s) {
+  if (gripper && s.picking && s.pickSide !== hand) {
+    selectHand(s.pickSide);
+    return;
+  }
   const h = s.hands[hand];
   $("controls").disabled = !s.enabled || s.picking;
   $("pick").disabled = !s.enabled || s.picking || s.picking === undefined;
@@ -398,14 +434,24 @@ function display(s) {
   drawRange("waist", s.waist);
   $("experiment").disabled = s.picking;
   $("experiment").value = s.debug ? "debug" : "manual";
-  $("pick").hidden = !s.debug;
+  $("pick").hidden = gripper || !s.debug;
+  if (gripper) {
+    $("demo").hidden = !s.debug;
+    $("progress").textContent = s.picking ? s.task : "";
+    all("[data-object]").forEach((button) => (button.disabled = !s.enabled || s.picking));
+  }
   $("anglesValue").textContent = h.wrist.map(Math.round).join("° / ") + "°";
   const f = h.feedback;
-  f.values.forEach((v, i) => drawRange(handAxes[i], v));
-  f.joints.forEach((v, i) => {
-    drawRange("joint" + i, v);
-    $("joint" + i).title = "实测 " + f.actual[i] + "°";
-  });
+  if (gripper) {
+    drawRange("gap", f.targetGap);
+    $("measured").textContent = f.gap.toFixed(1) + " mm";
+  } else {
+    f.values.forEach((v, i) => drawRange(handAxes[i], v));
+    f.joints.forEach((v, i) => {
+      drawRange("joint" + i, v);
+      $("joint" + i).title = "实测 " + f.actual[i] + "°";
+    });
+  }
   f.force.forEach((v, i) => {
     const e = $("f" + i);
     e.querySelector("b").textContent = v.toFixed(1);
@@ -425,7 +471,7 @@ function display(s) {
     ? "仿真已急停，开启控制可继续"
     : !s.enabled
       ? "控制已锁定，点击开关解锁"
-      : s.task || h.reason || "掌心坐标单位 mm · 点击相机画面测距";
+      : s.task || h.reason || toolPoint + "坐标单位 mm · 点击相机画面测距";
   $("note").textContent = note;
   $("note").classList.toggle("alert", !!h.reason || !s.enabled);
   s.status.forEach((st, i) => {
@@ -444,16 +490,16 @@ function display(s) {
     elDist.hidden = !s.debug;
     const { nearest, cm: distance } = s.hands[i - 1].feedback;
     elDist.textContent = s.debug
-      ? "掌心至" + ["红球", "水瓶", "长方体"][nearest] + " " + distance.toFixed(1) + " cm"
+      ? toolPoint + "至" + ["红球", "水瓶", "长方体"][nearest] + " " + distance.toFixed(1) + " cm"
       : "";
   });
 }
 function connect() {
   if (location.protocol === "file:") {
-    $("note").textContent = "请在项目根目录运行 uv run robot-by-skydive";
+    $("note").textContent = "请在项目根目录运行 uv run graspdock";
     return;
   }
-  ws = new WebSocket("ws://" + location.host + "/stream");
+  ws = new WebSocket("ws://" + location.host + (gripper ? "/stream/gripper" : "/stream"));
   ws.binaryType = "arraybuffer";
   ws.onclose = () => {
     $("conn").className = "stat bad";
@@ -461,6 +507,7 @@ function connect() {
     $("ping").textContent = "";
     $("experiment").disabled = true;
     $("pick").disabled = true;
+    all("[data-object]").forEach((button) => (button.disabled = true));
     $("controls").disabled = true;
     $("note").textContent = "连接已断开，重连后将重新初始化场景";
     all(".bar .stat").forEach((e) => {

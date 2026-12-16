@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>robot-by-skydive · 项目首页</title>
+    <title>GraspDock · 项目首页</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./projects.css" />
   </head>
@@ -13,12 +13,12 @@
         <svg class="brand" viewBox="0 0 34 34" aria-hidden="true">
           <path d="M17 3 30 10.5 17 18 4 10.5Z M4 17l13 7.5L30 17M4 23.5 17 31l13-7.5" />
         </svg>
-        <strong>robot-by-skydive</strong><span class="environment">MuJoCo 本地仿真</span>
+        <strong>GraspDock</strong><span class="environment">MuJoCo 本地仿真</span>
       </div>
     </header>
     <main class="wrap">
       <div class="eyebrow">ROBOTICS LAB</div>
-      <h1>仿真项目</h1>
+      <h1>抓取实验台</h1>
       <div class="projects">
         <a class="card available" href="/console">
           <div class="preview">
@@ -39,21 +39,27 @@
             ></span>
           </div>
         </a>
-        <article class="card pending">
+        <a class="card available" href="/gripper">
           <div class="preview">
-            <svg class="outline" viewBox="0 0 240 180" aria-hidden="true">
-              <path d="m120 20 73 42v60l-73 42-73-42V62zM47 62l73 42 73-42m-73 42v60" />
-              <path stroke-dasharray="4 5" d="M120 20v60l73 42m-73-42-73 42" />
-              <path d="M35 54l24-14m122 0 24 14M35 131l24 14m122 0 24-14" />
-            </svg>
+            <img
+              src="./gripper.webp"
+              width="1200"
+              height="660"
+              alt="双指夹爪版 G1 站在木桌前，面前有红球、水瓶、长方体和收纳盒"
+            />
             <span class="number">02</span>
           </div>
           <div class="info">
-            <h2>项目 02</h2>
-            <p>第二个仿真项目将在这里开放。</p>
-            <span class="status">待开放</span>
+            <h2>G1 双指夹爪遥操作</h2>
+            <p>
+              调节 Dex1-1 夹爪开口，观察两侧接触力。可在仿真调试中将红球、水瓶和长方体依次放入盒内。
+            </p>
+            <span class="action"
+              >进入控制台
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+            ></span>
           </div>
-        </article>
+        </a>
       </div>
     </main>
   </body>

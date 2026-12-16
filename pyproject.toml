@@ -1,7 +1,7 @@
 [project]
-name = "robot-by-skydive"
+name = "graspdock"
 version = "0.1.0"
-description = "Local MuJoCo teleoperation console for Unitree G1 and Inspire dexterous hands"
+description = "Local MuJoCo teleoperation console for Unitree G1 with Inspire hands or Dex1-1 grippers"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -13,19 +13,19 @@ dependencies = [
 ]
 
 [project.scripts]
-robot-by-skydive = "robot_by_skydive.server:main"
+graspdock = "graspdock.server:main"
 
 [build-system]
 requires = ["hatchling>=1.26"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["robot_by_skydive"]
+packages = ["graspdock"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"assets" = "robot_by_skydive/assets"
-"web" = "robot_by_skydive/web"
-"licenses" = "robot_by_skydive/licenses"
+"assets" = "graspdock/assets"
+"web" = "graspdock/web"
+"licenses" = "graspdock/licenses"
 
 [tool.ruff]
 line-length = 100

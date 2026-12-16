@@ -4,7 +4,7 @@
 
 ## 场景与物体
 
-[主场景](scenes/inspire_tabletop.xml)组合固定腿的 Inspire G1 和[桌面定义](scenes/tabletop.xml)。[桌面预览](scenes/tabletop_view.xml)复用同一份定义，附加地面、灯光和观察相机。修改物体初始位置时编辑对应的独立 XML。
+[五指手场景](scenes/inspire_tabletop.xml)和[双指夹爪场景](scenes/dex1_tabletop.xml)分别将固定腿的 G1 与[桌面定义](scenes/tabletop.xml)组合。[桌面预览](scenes/tabletop_view.xml)复用同一份定义，附加地面、灯光和观察相机。修改物体初始位置时编辑对应的独立 XML。
 
 | 物体 | 几何与物理设置 |
 | --- | --- |

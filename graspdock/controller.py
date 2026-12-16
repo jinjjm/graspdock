@@ -1,4 +1,4 @@
-"""Simulation state and motion control for the fixed-base Inspire G1."""
+"""Simulation state and motion control for the fixed-base G1."""
 
 import io
 import json
@@ -26,29 +26,42 @@ def number(x, limit):
 
 
 class Robot:
+    scene = SCENE
+    home_view = HOME
+    lookat = (0.225, 0, 0.565)
+    hand_rate = 2.7
+    open_target = 0.0
+    hand_controls = ("joint", "synergy")
+    home_arm = (0.10, 0.74, 0.10, -0.55, 0, 0.81, -0.39)
+
+    def setup_hands(self, m):
+        assert np.array_equal(m.actuator_trnid[:, 0], np.arange(41))
+        self.ctrl_for_joint = np.arange(m.nu)
+        return [Hand(m, side, self.hand(i)) for i, side in enumerate(("L", "R"))]
+
     def __init__(self):
-        self.m = m = mj.MjModel.from_xml_path(str(SCENE))
+        self.m = m = mj.MjModel.from_xml_path(str(self.scene))
         self.debug = False
-        self.hands = [Hand(m, side, self.hand(i)) for i, side in enumerate(("L", "R"))]
+        self.hands = self.setup_hands(m)
         m.vis.quality.shadowsize = 1536
         m.vis.quality.offsamples = 4
         self.d = mj.MjData(m)
         self.tmp = mj.MjData(m)
-        assert np.array_equal(m.actuator_trnid[:, 0], np.arange(41))
         self.bodies = [m.body(s + "_wrist_yaw_link").id for s in SIDES]
         self.object_ids = [m.body(b).id for b in OBJECTS]
         self.obstacles = {m.body(b).id for b in ("table", "bin")}
         self.cam = mj.MjvCamera()
         mj.mjv_defaultFreeCamera(m, self.cam)
-        self.cam.lookat[:] = [0.225, 0, 0.565]
+        self.cam.lookat[:] = self.lookat
         self.reset()
 
     def reset(self):
         m, d = self.m, self.d
         mj.mj_resetData(m, d)
         for i, sign in enumerate([1, -1]):
-            d.ctrl[self.arm(i)] = [0.10, sign * 0.74, sign * 0.10, -0.55, 0, 0.81, -sign * 0.39]
-        d.qpos[:41] = d.ctrl
+            d.ctrl[self.arm(i)] = np.multiply(self.home_arm, [1, sign, sign, 1, sign, 1, sign])
+            d.ctrl[self.hand(i)] = self.open_target
+        self.set_pose(d, d.ctrl)
         mj.mj_step(m, d, 150)
         self.target = d.ctrl.copy()
         self.initial = self.target.copy()
@@ -56,14 +69,19 @@ class Robot:
         for hand in self.hands:
             hand.stop()
         self.pick = None
+        self.pick_side = 0
         self.task = ""
         self.pick_steps = 0
         self.reason = ["", ""]
         self.paused = False
         self.enabled = True
         self.points = {n: [0.0, 0.0] for n in CAMERAS}
-        self.camera(HOME)
+        self.camera(self.home_view)
         self.dirty = True
+
+    def set_pose(self, data, controls):
+        # Each Dex1 tendon drives two synchronized slide joints.
+        data.qpos[: len(self.ctrl_for_joint)] = controls[self.ctrl_for_joint]
 
     def camera(self, view):
         self.cam.azimuth, self.cam.elevation, self.cam.distance = view
@@ -86,8 +104,8 @@ class Robot:
     def ik(self, i, step):
         """Damped least squares. Translate in the fixed base frame, holding orientation."""
         m, t = self.m, self.tmp
-        arm = self.arm(i)
-        t.qpos[:41] = self.target
+        arm = m.actuator_trnid[self.arm(i), 0]
+        self.set_pose(t, self.target)
         mj.mj_kinematics(m, t)
         p, R = self.palm(t, i)
         goal = p + step
@@ -116,7 +134,7 @@ class Robot:
         span = goal - self.d.ctrl
         count = max(1, int(np.ceil(abs(span).max() / 0.065)))
         for k in range(1, count + 1):
-            t.qpos[:41] = self.d.ctrl + span * (k / count)
+            self.set_pose(t, self.d.ctrl + span * (k / count))
             mj.mj_fwdPosition(m, t)
             for c in t.contact:
                 a, b = m.geom_bodyid[c.geom]
@@ -188,6 +206,12 @@ class Robot:
             return "完成 · 红球已落稳在盒内"
         return "未确认红球落稳，请重置场景"
 
+    def prepare_pick(self, msg):
+        if np.max(abs(self.d.xpos[self.object_ids] - self.m.body_pos[self.object_ids])) > 0.0005:
+            self.task = "请先重置场景，再抓取红球"
+            return None
+        return self.pick_red()
+
     def command(self, msg):
         op = msg["op"]
         self.dirty = True
@@ -233,17 +257,16 @@ class Robot:
                 return
             self.reason = ["", ""]
             if (
-                np.max(abs(self.d.qpos[:41] - self.initial)) > 0.005
+                np.max(abs(self.d.actuator_length - self.initial)) > 0.005
                 or np.max(abs(self.target - self.initial)) > 0.005
                 or np.max(abs(self.d.qvel)) > 0.02
-                or np.max(abs(self.d.xpos[self.object_ids] - self.m.body_pos[self.object_ids]))
-                > 0.0005
             ):
-                self.task = "请先重置场景，再抓取红球"
+                self.task = "请先重置场景，再执行抓取"
                 return
             self.pick_steps = 0
-            self.pick = self.pick_red()
-            self.task = "准备抓取"
+            self.pick = self.prepare_pick(msg)
+            if self.pick is not None:
+                self.task = "准备抓取"
             return
         i = SIDES.index(msg["side"])
         arm = self.arm(i)
@@ -254,7 +277,7 @@ class Robot:
             axis = ("x", "y", "z").index(msg["axis"])
             step = np.eye(3)[axis] * number(msg["mm"], 30) / 1000
             q = self.ik(i, step)
-            if q is None or abs(q - self.d.qpos[arm]).max() > 0.65:
+            if q is None or abs(q - self.d.actuator_length[arm]).max() > 0.65:
                 self.reason[i] = "目标不可达，请缩小步长或反向移动"
                 return
             goal[arm] = q
@@ -265,11 +288,15 @@ class Robot:
                 angle = self.target[joint] + np.deg2rad(number(msg["delta"], 10))
             else:
                 angle = np.deg2rad(number(msg["value"], 180))
-            if not self.m.jnt_range[joint, 0] <= angle <= self.m.jnt_range[joint, 1]:
+            if (
+                not self.m.actuator_ctrlrange[joint, 0]
+                <= angle
+                <= self.m.actuator_ctrlrange[joint, 1]
+            ):
                 self.reason[i] = "手腕已达关节限位"
                 return
             goal[joint] = angle
-        elif op in ("synergy", "joint", "open", "close", "hold", "freeze"):
+        elif op in self.hand_controls or op in ("open", "close", "hold", "freeze"):
             hand = self.hands[i]
             h = hand.joints
             if op in ("close", "hold", "freeze"):
@@ -279,7 +306,7 @@ class Robot:
                 else:
                     hand.start(self.m, self.d, op)
                 return
-            goal[h] = 0 if op == "open" else hand.adjust(goal[h], msg)
+            goal[h] = self.open_target if op == "open" else hand.adjust(goal[h], msg)
         elif op == "waist":
             scope = [0, 1]
             self.reason = ["", ""]
@@ -290,7 +317,7 @@ class Robot:
             for j in scope:
                 self.reason[j] = "路径与桌子或盒子相交"
             return
-        if op in ("open", "synergy", "joint"):
+        if op == "open" or op in self.hand_controls:
             hand.stop()
         self.target = goal
         self.finish = self.d.time + 0.20
@@ -304,8 +331,10 @@ class Robot:
         self.enabled = False
         self.dirty = True
         self.reason = ["", ""]
-        self.d.qvel[:41] = 0
-        self.target[:] = self.d.ctrl[:] = np.clip(self.d.qpos[:41], *self.m.jnt_range[:41].T)
+        self.d.qvel[: len(self.ctrl_for_joint)] = 0
+        self.target[:] = self.d.ctrl[:] = np.clip(
+            self.d.actuator_length, *self.m.actuator_ctrlrange.T
+        )
         mj.mj_forward(self.m, self.d)
 
     def tick(self, elapsed):
@@ -331,9 +360,9 @@ class Robot:
         active = [h for h in self.hands if h.mode != "manual"]
         if moving or active:
             self.dirty = True
-            rate = np.full(41, 1.15)
+            rate = np.full(m.nu, 1.15)
             rate[0] = 0.65
-            rate[self.hand(0)] = rate[self.hand(1)] = 2.7
+            rate[self.hand(0)] = rate[self.hand(1)] = self.hand_rate
             delta = self.target - d.ctrl
             duration = max(0.002, self.finish - d.time, np.max(abs(delta) / rate))
             while steps:
@@ -356,10 +385,21 @@ class Robot:
         c = self.d.camera(name)
         x, y = self.points[name]
         scale = np.tan(np.deg2rad(self.m.camera(name).fovy[0]) / 2)
-        ray = c.xmat.reshape(3, 3) @ [x * scale * 432 / 300, -y * scale, -1.0]
+        # Calibrated Dex1 wrist cameras have an off-centre principal point.
+        cam = self.m.camera(name)
+        cx = cy = 0.0
+        if self.m.cam_sensorsize[cam.id, 1] > 0:
+            fx, fy, px, py = self.m.cam_intrinsic[cam.id]
+            cx, cy = px / fx, -py / fy
+        ray = c.xmat.reshape(3, 3) @ [x * scale * 432 / 300 + cx, cy - y * scale, -1.0]
+        # Match the near clipping plane: the wrist lens is in front of the
+        # optical origin, but too close to appear in the rendered view.
+        near = self.m.vis.map.znear * self.m.stat.extent
+        origin = c.xpos + near * ray
+        offset = near * np.linalg.norm(ray)
         ray /= np.linalg.norm(ray)
         hit = np.empty(1, np.int32)
-        dist = mj.mj_ray(self.m, self.d, c.xpos, ray, None, True, -1, hit)
+        dist = mj.mj_ray(self.m, self.d, origin, ray, None, True, -1, hit) + offset
         if not 0 < dist < 8:
             return ["无回波", None]
         b = self.m.body(self.m.geom_bodyid[hit[0]]).name
@@ -383,21 +423,21 @@ class Robot:
             p, _ = self.palm(d, i)
             dist = np.linalg.norm(objects - p, axis=1)
             ix = np.r_[0:3, a, h]
-            err = np.max(abs(self.target[ix] - d.qpos[ix]))
+            err = np.max(abs(self.target[ix] - d.actuator_length[ix]))
             busy = np.max(abs(self.target[ix] - d.ctrl[ix])) > 0.0001
             feedback = self.hands[i].state(self.m, d, self.target[h])
             if self.paused:
                 st = "已急停"
             elif not self.enabled:
                 st = "已锁定"
-            elif self.pick is not None and (i == 0 or self.task in ("移至盒子上方", "撤回")):
+            elif self.pick is not None and (i == self.pick_side or busy):
                 st = "执行中"
             elif self.reason[i]:
                 st = "超出范围"
             elif (
                 feedback["mode"] == "close"
                 or busy
-                or (err > 0.012 and abs(d.qvel[ix]).max() > 0.04)
+                or (err > 0.012 and abs(d.actuator_velocity[ix]).max() > 0.04)
             ):
                 st = "执行中"
             elif feedback["mode"] == "hold":
@@ -429,6 +469,7 @@ class Robot:
             "debug": self.debug,
             "task": self.task,
             "picking": self.pick is not None,
+            "pickSide": self.pick_side,
             "hands": hands,
             "status": [head, *status],
             "paused": self.paused,

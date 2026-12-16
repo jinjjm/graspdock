@@ -5,8 +5,8 @@ import unittest
 import mujoco as mj
 import numpy as np
 
-from robot_by_skydive import ROOT
-from robot_by_skydive.controller import CAMERAS, OBJECTS, Robot
+from graspdock import ROOT
+from graspdock.controller import CAMERAS, OBJECTS, Robot
 
 
 class AssetTests(unittest.TestCase):

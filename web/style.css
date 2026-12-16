@@ -1047,3 +1047,110 @@ summary small {
     font-size: 11px;
   }
 }
+
+.gripper #readings {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+.gripper #readings div {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 8px;
+  font-size: 12px;
+}
+#aperture .mix {
+  grid-template-columns: 36px 26px 1fr 26px 64px;
+}
+#aperture .sub {
+  margin-top: 7px;
+}
+#measured,
+#progress {
+  color: var(--mint);
+  font-size: 12px;
+}
+#demo {
+  padding: 8px 0 12px;
+}
+.targets {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.15fr 1.45fr;
+  gap: 5px;
+  margin-top: 8px;
+}
+.targets button {
+  font-size: 12px;
+  padding: 7px 2px;
+  gap: 5px;
+}
+.targets :where(button:not(:last-child))::before {
+  content: "";
+  height: 9px;
+  width: 9px;
+  border-radius: 50%;
+  background: #fe665a;
+}
+.targets [data-object="bottle"]::before {
+  background: #6abafa;
+  border-radius: 2px;
+  width: 6px;
+  height: 12px;
+}
+.targets [data-object="block"]::before {
+  background: #f3b450;
+  border-radius: 2px;
+}
+.targets [data-object="all"] {
+  background: #193c38;
+  border-color: #398677;
+  color: var(--mint);
+}
+.gripper #note {
+  position: sticky;
+  bottom: 0;
+  background: var(--card);
+}
+.gripper fieldset:disabled {
+  opacity: 1;
+}
+.gripper fieldset:disabled :is(button, input) {
+  opacity: 0.55;
+}
+@media (min-width: 961px) {
+  .gripper aside {
+    overflow: hidden;
+  }
+  .gripper #controls {
+    overflow-y: auto;
+    min-height: 0;
+    padding-bottom: 6px;
+  }
+  .gripper #controls > * {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 560px) {
+  #wall article:not(:first-child, .big) h3 {
+    font-size: 0;
+  }
+  #wall article:not(.big) .bar h3::before {
+    font-size: 11px;
+  }
+  #wall article:nth-child(2) h3::before {
+    content: "头部";
+  }
+  #wall article:nth-child(3) h3::before {
+    content: "左腕";
+  }
+  #wall article:nth-child(4) h3::before {
+    content: "右腕";
+  }
+  #wall article.big h3::before {
+    content: none;
+  }
+  #wall article:not(.big) .metric {
+    white-space: normal;
+    flex-wrap: wrap;
+  }
+}

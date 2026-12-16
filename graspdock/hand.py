@@ -15,7 +15,90 @@ CLOSING = S @ [1.15, 0.63, 0.0, 0.44]
 FORCE = 9.0  # normal force in N per opposing side, simulation only
 
 
-class Hand:
+class ContactFeedback:
+    """Group digit contacts by object and measure opposition and tangential slip."""
+
+    count = 5
+    opposing_digit = 4
+
+    def stop(self, message=""):
+        self.mode = "manual"
+        self.message = message
+        self.object = None
+
+    def sense(self, m, d):
+        """Measure external contacts, testing opposition on the same free body."""
+        forces = np.zeros(self.count)
+        groups = {}
+        blocked = False
+        force = np.zeros(6)
+        for j, c in enumerate(d.contact):
+            a, b = m.geom_bodyid[c.geom]
+            if a not in self.digit:
+                a, b = b, a
+            if a not in self.digit or c.efc_address < 0:
+                continue
+            mj.mj_contactForce(m, d, j, force)
+            f = max(0.0, force[0])
+            if f < 0.01:
+                continue
+            if m.body_rootid[b] == self.robot:
+                blocked |= f > 2
+                continue
+            digit = self.digit[a]
+            forces[digit] += f
+            if m.body_dofnum[b] != 6:
+                blocked |= f > 0.4
+                continue
+            normal = c.frame[:3] * (1 if m.geom_bodyid[c.geom1] == a else -1)
+            groups.setdefault(int(b), []).append((digit, normal, f, c.pos, a))
+        for body, contacts in groups.items():
+            if self.object is not None and body != self.object:
+                continue
+            opposing = [n for k, n, f, *_ in contacts if k == self.opposing_digit and f > 0.1]
+            other = [n for k, n, f, *_ in contacts if k != self.opposing_digit and f > 0.1]
+            if not any(t @ n < -0.35 for t in opposing for n in other):
+                continue
+            slip = 0.0
+            for _, n, f, pos, a in contacts:
+                if f < 0.5:
+                    continue
+
+                # cvel is expressed at the subtree COM of each kinematic root.
+                def velocity(b, pos=pos):
+                    v = d.cvel[b]
+                    return v[3:] + np.cross(v[:3], pos - d.subtree_com[m.body_rootid[b]])
+
+                rel = velocity(a) - velocity(body)
+                slip = max(slip, np.linalg.norm(rel - n * (n @ rel)))
+            return forces, body, slip, blocked
+        return forces, None, None, blocked
+
+    def state(self, m, d, target):
+        force, body, slip, blocked = self.sense(m, d)
+        label = self.message or (
+            "对向接触"
+            if body is not None
+            else "触及障碍"
+            if blocked
+            else "单侧接触"
+            if force.max() > 0.1
+            else "无接触"
+        )
+        if self.mode == "close":
+            label = "闭合中"
+        if self.mode == "hold":
+            label = "保持夹持" if body is not None else "接触减弱"
+        return {
+            "mode": self.mode,
+            "label": label,
+            "opposed": body is not None,
+            "force": force.round(2).tolist(),
+            "slip": None if slip is None else round(slip * 1000, 1),
+        }
+
+
+class Hand(ContactFeedback):
     def __init__(self, m, side, joints):
         self.joints = joints
         self.limits = m.jnt_range[joints].T
@@ -27,11 +110,6 @@ class Hand:
                 if name.startswith(side + "_" + finger + "_"):
                     self.digit[j] = i
         self.stop()
-
-    def stop(self, message=""):
-        self.mode = "manual"
-        self.message = message
-        self.object = None
 
     @staticmethod
     def values(q):
@@ -64,54 +142,6 @@ class Hand:
         if not np.isfinite(q).all():
             raise ValueError
         return np.clip(q, *self.limits)
-
-    def sense(self, m, d):
-        """Measure external contacts, testing opposition on the same free body."""
-        forces = np.zeros(5)
-        groups = {}
-        blocked = False
-        force = np.zeros(6)
-        for j, c in enumerate(d.contact):
-            a, b = m.geom_bodyid[c.geom]
-            if a not in self.digit:
-                a, b = b, a
-            if a not in self.digit or c.efc_address < 0:
-                continue
-            mj.mj_contactForce(m, d, j, force)
-            f = max(0.0, force[0])
-            if f < 0.01:
-                continue
-            if m.body_rootid[b] == self.robot:
-                blocked |= f > 2
-                continue
-            digit = self.digit[a]
-            forces[digit] += f
-            if m.body_dofnum[b] != 6:
-                blocked |= f > 0.4
-                continue
-            normal = c.frame[:3] * (1 if m.geom_bodyid[c.geom1] == a else -1)
-            groups.setdefault(int(b), []).append((digit, normal, f, c.pos, a))
-        for body, contacts in groups.items():
-            if self.object is not None and body != self.object:
-                continue
-            thumb = [n for k, n, f, *_ in contacts if k == 4 and f > 0.1]
-            other = [n for k, n, f, *_ in contacts if k != 4 and f > 0.1]
-            if not any(t @ n < -0.35 for t in thumb for n in other):
-                continue
-            slip = 0.0
-            for _, n, f, pos, a in contacts:
-                if f < 0.5:
-                    continue
-
-                # cvel is expressed at the subtree COM of each kinematic root.
-                def velocity(b, pos=pos):
-                    v = d.cvel[b]
-                    return v[3:] + np.cross(v[:3], pos - d.subtree_com[m.body_rootid[b]])
-
-                rel = velocity(a) - velocity(body)
-                slip = max(slip, np.linalg.norm(rel - n * (n @ rel)))
-            return forces, body, slip, blocked
-        return forces, None, None, blocked
 
     def start(self, m, d, mode):
         self.stop()
@@ -159,26 +189,8 @@ class Hand:
             )
 
     def state(self, m, d, target):
-        force, body, slip, blocked = self.sense(m, d)
-        label = self.message or (
-            "对向接触"
-            if body is not None
-            else "触及障碍"
-            if blocked
-            else "单侧接触"
-            if force.max() > 0.1
-            else "无接触"
-        )
-        if self.mode == "close":
-            label = "闭合中"
-        if self.mode == "hold":
-            label = "保持夹持" if body is not None else "接触减弱"
         return {
-            "mode": self.mode,
-            "label": label,
-            "opposed": body is not None,
-            "force": force.round(2).tolist(),
-            "slip": None if slip is None else round(slip * 1000, 1),
+            **super().state(m, d, target),
             "values": np.round(100 * self.values(target)).astype(int).tolist(),
             "joints": np.rad2deg(target).round(1).tolist(),
             "actual": np.rad2deg(d.qpos[self.joints]).round(1).tolist(),
