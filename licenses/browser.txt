@@ -1,0 +1,14 @@
+GraspDock uses the following browser runtimes, distributed unmodified.
+
+MuJoCo 3.10.0 (Apache License 2.0)
+https://github.com/google-deepmind/mujoco/tree/3.10.0/wasm
+See Apache-2.0.txt and mujoco-third-party.md.
+
+Pyodide 0.29.3 (Mozilla Public License 2.0)
+Source and build recipes: https://github.com/pyodide/pyodide/tree/0.29.3
+See pyodide-MPL-2.0.txt. The NumPy wheel and Python standard library
+are distributed as archives with their respective upstream notices.
+
+Three.js and fflate (MIT)
+Their LICENSE files are copied by scripts/build_pages.py to the website
+as licenses/three.txt and licenses/fflate.txt.

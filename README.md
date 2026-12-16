@@ -1,8 +1,12 @@
 # GraspDock · 抓取实验台
 
+[在线抓取实验台](https://jinjjm.github.io/graspdock/) · [五指灵巧手](https://jinjjm.github.io/graspdock/console/) · [双指夹爪](https://jinjjm.github.io/graspdock/gripper/)
+
+使用支持 WebGL 2 和 WebAssembly 的浏览器即可控制，无需安装软件。首次打开会下载运行环境和所选模型。看到「在线仿真已就绪」就可以操作，切换到「仿真调试」可运行预设抓取。每个标签页独立仿真，刷新会重置场景。
+
 通过浏览器操作 MuJoCo 中的 Unitree G1。机器人固定双腿，可选择 Inspire 五指灵巧手或 Dex1-1 双指夹爪，桌上摆有红球、半瓶水、长方体和开口盒。操作者可以拖动全景视角，从头部和双腕观察操作结果，并查看各指接触力。
 
-这个项目提供面向人类和计算机操作智能体的本地控制界面。默认的 **手动遥操作** 模式仅提供界面控制，不包含 Skydive 模型或服务，也不会连接真实机器人。
+这个项目提供面向人类和计算机操作智能体的控制界面。默认的 **手动遥操作** 模式仅提供界面控制，不包含 Skydive 模型或服务，也不会连接真实机器人。
 
 ## 待验证的实验目标
 
@@ -14,7 +18,7 @@
 
 ![GraspDock 五指灵巧手控制台](docs/console.png)
 
-## 快速开始
+## 在本机启动 Python 服务
 
 需要 Python 3.11 及以上版本和支持 OpenGL 的图形环境。在仓库根目录使用 [uv](https://docs.astral.sh/uv/getting-started/installation/) 启动。
 
@@ -61,6 +65,20 @@ python -m graspdock
 | [licenses/](licenses/) | 随模型保留的第三方许可与声明 |
 
 两个控制台分别加载 [Inspire 桌面场景](assets/scenes/inspire_tabletop.xml) 和 [Dex1-1 桌面场景](assets/scenes/dex1_tabletop.xml)，共用一套桌面与物体。Dex3-1 以独立机器人资产提供。
+
+## 在线版构建
+
+在线版和本机版共用网页、Python 控制器、抓取轨迹和 MJCF 模型。在线版的 Web Worker 使用 Pyodide 运行 Python，通过 [bridge.py](browser/bridge.py) 调用 MuJoCo WebAssembly。Three.js 根据物理引擎返回的位姿绘制四路视角。运行时仅从本站加载资源，无需 WebSocket。在线版和本机版的光照与材质略有差异。
+
+在安装 Node.js、Python 3 和 curl 的环境中运行以下命令，访问 [本地静态站点](http://127.0.0.1:8877/) 即可测试在线版。
+
+```sh
+npm ci --ignore-scripts
+python3 scripts/build_pages.py
+python3 -m http.server 8877 --bind 127.0.0.1 --directory build/pages
+```
+
+在装有 Chrome 的电脑上，启动静态站点后可在另一个终端运行 `node tests/online.mjs`。测试会禁止访问站外资源，验证四路画面、手动控制、急停和两种预设抓放流程。
 
 ## 测试
 

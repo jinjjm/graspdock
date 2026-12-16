@@ -18,3 +18,5 @@ captures/
 MUJOCO_LOG.TXT
 *.mp4
 *.zip
+
+node_modules/

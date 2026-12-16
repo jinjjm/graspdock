@@ -1154,3 +1154,28 @@ summary small {
     flex-wrap: wrap;
   }
 }
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  color: var(--text);
+  font-size: 14px;
+  padding: 20px;
+  background: radial-gradient(ellipse at center, #1d323e, #101721);
+}
+.loading::before {
+  content: "";
+  width: 28px;
+  height: 28px;
+  margin-bottom: 16px;
+  border-radius: 50%;
+  border: 3px solid #344957;
+  border-top-color: var(--mint);
+  animation: loading 1s linear infinite;
+}
+@keyframes loading {
+  to { transform: rotate(360deg); }
+}

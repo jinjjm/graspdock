@@ -1,6 +1,7 @@
 const $ = (id) => document.getElementById(id),
   all = (q) => [...document.querySelectorAll(q)];
-const gripper = location.pathname === "/gripper";
+const onlineRoute = document.body.dataset.simulation;
+const gripper = onlineRoute ? onlineRoute === "gripper" : location.pathname === "/gripper";
 const toolPoint = gripper ? "夹爪中心" : "掌心";
 const homeView = gripper ? [120, -28, 1.65] : [119, -18, 2.32];
 const paths = {
@@ -205,8 +206,9 @@ $("left").onclick = () => selectHand(0);
 $("right").onclick = () => selectHand(1);
 selectHand(0);
 const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
-let ws;
+let ws, onlineSend;
 function send(msg) {
+  if (onlineSend) return onlineSend(msg);
   if (ws?.readyState === 1) ws.send(JSON.stringify(msg));
 }
 function move(msg) {
@@ -551,5 +553,20 @@ function connect() {
     img.close();
   };
 }
-connect();
-setInterval(() => send({ op: "ping", at: performance.now() }), 650);
+if (onlineRoute) {
+  import("./online.js")
+    .then(({ start }) => {
+      onlineSend = start(onlineRoute, canvases, (s) => {
+        state = s;
+        display(s);
+      });
+    })
+    .catch((err) => {
+      console.error(err);
+      $("conn").textContent = "加载失败";
+      $("note").textContent = "在线仿真加载失败，请刷新重试";
+    });
+} else {
+  connect();
+  setInterval(() => send({ op: "ping", at: performance.now() }), 650);
+}

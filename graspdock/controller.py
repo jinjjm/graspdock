@@ -5,8 +5,6 @@ import json
 
 import mujoco as mj
 import numpy as np
-from PIL import Image
-from scipy.spatial.transform import Rotation
 
 from . import ROOT
 from .hand import Hand
@@ -115,7 +113,13 @@ class Robot:
             mj.mj_kinematics(m, t)
             mj.mj_comPos(m, t)
             p, cur = self.palm(t, i)
-            angle = Rotation.from_matrix(R @ cur.T).as_rotvec()
+            # The target orientation is held constant for small translation steps.
+            diff = R @ cur.T
+            skew = diff - diff.T
+            angle = 0.5 * skew[[2, 0, 1], [1, 2, 0]]
+            sine = np.linalg.norm(angle)
+            if sine > 1e-10:
+                angle *= np.arctan2(sine, (np.trace(diff) - 1) / 2) / sine
             if np.linalg.norm(goal - p) < 0.00015 and np.linalg.norm(angle) < 0.002:
                 return t.qpos[arm].copy()
             mj.mj_jac(m, t, jac[:3], jac[3:], p, self.bodies[i])
@@ -481,6 +485,8 @@ class Robot:
         }
 
     def frame(self, renderer):
+        from PIL import Image
+
         # One framebuffer and readback for the large view and three sensor views.
         scene, opt, ctx, rgb = renderer
         for i, name in enumerate((None, *CAMERAS)):
